@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BabelKey</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon-32.png" alt="BabelKey" class="brand-icon">
+        <div>
+          <div class="brand-title">BabelKey</div>
+          <div class="brand-sub">Polyglot Quantum-Safe Generator</div>
+        </div>
+      </div>
+      <span class="badge-stateless" title="No passwords are ever stored or sent anywhere">Stateless</span>
+    </header>
+
+    <div class="page-bar" id="pageBar">
+      <span class="page-status" id="pageStatus">Checking page password fields…</span>
+      <button type="button" class="btn-autofill" id="autofillPageBtn" disabled>Autofill Page</button>
+    </div>
+
+    <section class="password-stage">
+      <div class="stage-top">
+        <span class="tier-pill" id="tierPill">Post-Quantum Strong</span>
+        <div class="stage-icons">
+          <button type="button" class="icon-btn" id="toggleRevealBtn" title="Toggle visibility">Hide</button>
+          <button type="button" class="icon-btn" id="regenBtn" title="Regenerate">↻ New</button>
+          <button type="button" class="icon-btn primary" id="copyBtn" title="Copy password">Copy</button>
+        </div>
+      </div>
+      <div class="password-tokens" id="passwordTokens" aria-live="polite"></div>
+      <div class="token-inspector" id="tokenInspector">Hover any character to inspect its writing system, Unicode codepoint & UTF-8 byte cost.</div>
+    </section>
+
+    <section class="profiles" id="profilesBar">
+      <button type="button" class="profile-chip" data-profile="polyglot_max">World Max</button>
+      <button type="button" class="profile-chip" data-profile="bcrypt_safe_polyglot">2-Byte Safe</button>
+      <button type="button" class="profile-chip" data-profile="compact_world">Compact Mix</button>
+      <button type="button" class="profile-chip" data-profile="quantum_ascii">ASCII 256b</button>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Classical</span>
+        <strong class="metric-value" id="classicalBits">—</strong>
+        <span class="metric-sub" id="bitsPerChar">— b/char</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Grover Quantum</span>
+        <strong class="metric-value ok" id="quantumBits">—</strong>
+        <span class="metric-sub">Target ≥ 128 b</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">UTF-8 / Bcrypt</span>
+        <strong class="metric-value" id="utf8Bytes">—</strong>
+        <span class="metric-sub" id="bcryptSub">72B ceiling</span>
+      </div>
+    </section>
+
+    <div class="ascii-compare" id="asciiCompare"></div>
+
+    <section class="controls-card">
+      <div class="slider-row">
+        <label for="lengthSlider">Length <strong id="lengthVal">20</strong> chars</label>
+        <input type="range" id="lengthSlider" min="8" max="64" value="20">
+      </div>
+      <div class="toggles-row">
+        <label class="toggle">
+          <input type="checkbox" id="bcryptCapToggle">
+          <span>Cap at 72B (bcrypt-safe)</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="uniformToggle">
+          <span>Pure uniform draw</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="inlineBadgeToggle" checked>
+          <span>Inline page button</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="evenDigitsToggle">
+          <span>Even ASCII digits only</span>
+        </label>
+      </div>
+    </section>
+
+    <details class="scripts-drawer">
+      <summary>
+        <span>World Alphabets &amp; Numerals</span>
+        <span class="summary-meta" id="scriptCountMeta">17 active</span>
+      </summary>
+      <div class="scripts-actions">
+        <button type="button" class="mini-btn" id="selectAllScripts">Select All</button>
+        <button type="button" class="mini-btn" id="select2ByteScripts">1–2 Byte Only</button>
+        <button type="button" class="mini-btn" id="selectAsciiScripts">ASCII Only</button>
+      </div>
+      <div class="scripts-grid" id="scriptsGrid"></div>
+    </details>
+  </div>
+
+  <script src="../lib/engine.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

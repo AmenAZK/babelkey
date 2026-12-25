@@ -1,0 +1,23 @@
+# Build & store packages
+dist/
+*.zip
+*.crx
+*.pem
+
+# Dependencies & caches
+node_modules/
+.cache/
+
+# Secrets & environment files
+.env
+.env.*
+*.key
+*.secret
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BabelKey — Polyglot Post-Quantum Password Studio</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="BabelKey logo" class="logo">
+        <div>
+          <span class="brand-name">BabelKey</span>
+          <span class="brand-version">v1.0 • MIT Open Source</span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#generator">Generator</a>
+        <a href="#atlas">17 World Scripts</a>
+        <a href="#signup-lab">Live Signup Lab</a>
+        <a href="#science">The Math &amp; Traps</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-kicker">Client-Side CSPRNG • Zero Storage • Manifest V3 Extension + Web Studio</div>
+      <h1>Every Alphabet on Earth.<br><span class="gradient-text">One Quantum-Ready Password.</span></h1>
+      <p class="hero-lead">
+        Mix <strong>17 curated NFC-safe world writing systems</strong> (Latin, Cyrillic, Arabic, Greek, Hebrew, Devanagari, Thai, Japanese Kana, Korean Hangul, Chinese CJK, Armenian, Georgian, Ethiopic, Cherokee &amp; Global Numerals) to pack <strong>~15 bits per character</strong> — with live <strong>Grover post-quantum</strong> analysis and <strong>bcrypt 72-byte</strong> protection.
+      </p>
+    </section>
+
+    <!-- Main Generator Studio -->
+    <section id="generator" class="card studio-card">
+      <div class="studio-header">
+        <div class="profiles" id="profilesBar">
+          <button type="button" class="profile-btn active" data-profile="polyglot_max">
+            <span class="p-title">Polyglot Max</span>
+            <span class="p-sub">All 17 scripts • ~15 b/ch</span>
+          </button>
+          <button type="button" class="profile-btn" data-profile="bcrypt_safe_polyglot">
+            <span class="p-title">2-Byte Safe</span>
+            <span class="p-sub">Bcrypt 72B friendly</span>
+          </button>
+          <button type="button" class="profile-btn" data-profile="compact_world">
+            <span class="p-title">Compact World</span>
+            <span class="p-sub">Phonetic + Global Digits</span>
+          </button>
+          <button type="button" class="profile-btn" data-profile="quantum_ascii">
+            <span class="p-title">Quantum ASCII</span>
+            <span class="p-sub">40-char universal fallback</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="password-box">
+        <div class="password-toolbar">
+          <span class="tier-badge" id="tierBadge">Post-Quantum Strong</span>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-ghost" id="revealBtn">Hide</button>
+            <button type="button" class="btn btn-ghost" id="regenBtn">↻ Regenerate</button>
+            <button type="button" class="btn btn-primary" id="copyBtn">Copy Password</button>
+          </div>
+        </div>
+        <div class="token-stage" id="tokenStage" aria-live="polite"></div>
+        <div class="inspector-bar" id="inspectorBar">
+          Hover or tap any character above to inspect its writing system, Unicode codepoint, and UTF-8 byte cost.
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="length-control">
+          <div class="length-label">
+            <span>Password Length</span>
+            <strong><span id="lengthValue">20</span> characters</strong>
+          </div>
+          <input type="range" id="lengthSlider" min="8" max="64" value="20">
+        </div>
+        <div class="toggle-group">
+          <label class="switch-label">
+            <input type="checkbox" id="bcryptCapToggle">
+            <span>Enforce 72-byte bcrypt ceiling</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="uniformToggle">
+            <span>Pure uniform draw (max math entropy)</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="evenDigitsToggle">
+            <span>Even ASCII digits only (0,2,4,6,8)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Metrics & Visualizers -->
+      <div class="analytics-grid">
+        <div class="metric-panel">
+          <div class="panel-title">Classical vs. Grover Post-Quantum Entropy</div>
+          <div class="stat-pair">
+            <div>
+              <div class="stat-label">Classical Entropy</div>
+              <div class="stat-big" id="classicalStat">—</div>
+              <div class="stat-meta" id="poolMeta">—</div>
+            </div>
+            <div>
+              <div class="stat-label">Grover Quantum (N / 2)</div>
+              <div class="stat-big accent-green" id="quantumStat">—</div>
+              <div class="stat-meta">Post-quantum target: ≥ 128 bits</div>
+            </div>
+          </div>
+
+          <div class="compare-bars">
+            <div class="bar-row">
+              <div class="bar-head">
+                <span>BabelKey (<span id="barLenA">20</span> chars) — Quantum Bits</span>
+                <strong id="barBabelVal">—</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill babel" id="barBabelFill"></div>
+                <div class="target-marker" title="128-bit post-quantum target"></div>
+              </div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-head">
+                <span>Standard ASCII (<span id="barLenB">20</span> chars) — Quantum Bits</span>
+                <strong id="barAsciiVal">—</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill ascii" id="barAsciiFill"></div>
+                <div class="target-marker" title="128-bit post-quantum target"></div>
+              </div>
+            </div>
+          </div>
+          <p class="panel-footnote" id="asciiEquivNote"></p>
+        </div>
+
+        <div class="metric-panel">
+          <div class="panel-title">The <code>bcrypt</code> 72-Byte UTF-8 Budget</div>
+          <div class="stat-pair">
+            <div>
+              <div class="stat-label">UTF-8 Byte Length</div>
+              <div class="stat-big" id="bytesStat">—</div>
+              <div class="stat-meta" id="nfcMeta">NFC Normalized • BMP Only</div>
+            </div>
+            <div>
+              <div class="stat-label">Effective Quantum in bcrypt</div>
+              <div class="stat-big" id="bcryptQuantumStat">—</div>
+              <div class="stat-meta" id="bcryptCharsMeta">—</div>
+            </div>
+          </div>
+
+          <div class="byte-meter-wrap">
+            <div class="byte-meter-head">
+              <span>Per-character UTF-8 byte footprint</span>
+              <span id="byteFraction">0 / 72 B</span>
+            </div>
+            <div class="byte-segments" id="byteSegments"></div>
+          </div>
+          <p class="panel-footnote" id="bcryptAdvice"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17 World Scripts Atlas -->
+    <section id="atlas" class="card">
+      <div class="section-head">
+        <div>
+          <h2>World Script Atlas (<span id="activeScriptCount">17</span> / 17 active)</h2>
+          <p class="section-sub">Every character is pre-filtered to BMP single-codepoint, NFC-stable glyphs (zero combining marks, zero BiDi overrides).</p>
+        </div>
+        <div class="atlas-buttons">
+          <button type="button" class="btn btn-ghost" id="btnAllScripts">Enable All</button>
+          <button type="button" class="btn btn-ghost" id="btn2ByteOnly">1–2 Byte Only</button>
+          <button type="button" class="btn btn-ghost" id="btnAsciiOnly">ASCII Only</button>
+        </div>
+      </div>
+      <div class="atlas-grid" id="atlasGrid"></div>
+    </section>
+
+    <!-- Interactive Signup Form Lab -->
+    <section id="signup-lab" class="card">
+      <div class="section-head">
+        <div>
+          <h2>Live Signup Autofill Lab</h2>
+          <p class="section-sub">
+            Test the BabelKey Chrome Extension directly on these realistic signup forms — or click <strong>Adaptive Fill</strong> to simulate how BabelKey adapts to each site's rules.
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-grid">
+        <!-- Form 1: Modern Short-Cap Unicode Site -->
+        <form class="lab-form" data-lab="unicode-short" novalidate>
+          <div class="lab-badge modern">Modern App • maxlength="20"</div>
+          <h3>Character-Limited Unicode Signup</h3>
+          <p class="lab-desc">Accepts full UTF-8, capped at 20 chars. Multi-script packs <strong>~2.3× more entropy</strong> than ASCII here.</p>
+          <label class="field-label">
+            <span>Email</span>
+            <input type="email" value="alex@example.com" autocomplete="username">
+          </label>
+          <label class="field-label">
+            <span>New Password (max 20 chars)</span>
+            <input type="password" name="new-password" autocomplete="new-password" maxlength="20" minlength="12" placeholder="Click here or use BabelKey">
+          </label>
+          <label class="field-label">
+            <span>Confirm Password</span>
+            <input type="password" name="confirm-password" autocomplete="new-password" maxlength="20" placeholder="Auto-synced on fill">
+          </label>
+          <div class="lab-actions">
+            <button type="button" class="btn btn-primary lab-fill-btn">Adaptive Fill</button>
+            <button type="button" class="btn btn-ghost lab-peek-btn">Peek</button>
+          </div>
+          <div class="lab-feedback" data-feedback></div>
+        </form>
+
+        <!-- Form 2: Bcrypt 72-Byte Backend -->
+        <form class="lab-form" data-lab="bcrypt-site" novalidate>
+          <div class="lab-badge bcrypt">Legacy SaaS • bcrypt 72B Limit</div>
+          <h3>72-Byte Backend Truncation Trap</h3>
+          <p class="lab-desc">Accepts Unicode, but hashes with <code>bcrypt</code> (drops bytes past 72B). See how byte-aware mode protects you.</p>
+          <label class="field-label">
+            <span>Username</span>
+            <input type="text" value="dev_tester" autocomplete="username">
+          </label>
+          <label class="field-label">
+            <span>New Password</span>
+            <input type="password" name="new-password" autocomplete="new-password" placeholder="Test 2-Byte Safe vs Polyglot Max">
+          </label>
+          <label class="field-label">
+            <span>Confirm Password</span>
+            <input type="password" name="confirm-password" autocomplete="new-password" placeholder="Auto-synced on fill">
+          </label>
+          <div class="lab-actions">
+            <button type="button" class="btn btn-primary lab-fill-btn">Adaptive Fill (72B Cap)</button>
+            <button type="button" class="btn btn-ghost lab-peek-btn">Peek</button>
+          </div>
+          <div class="lab-feedback" data-feedback></div>
+        </form>
+
+        <!-- Form 3: Strict ASCII Bank -->
+        <form class="lab-form" data-lab="ascii-bank" novalidate>
+          <div class="lab-badge strict">Strict Bank • ASCII pattern</div>
+          <h3>ASCII-Only Regex Validator</h3>
+          <p class="lab-desc">Enforces <code>pattern="[A-Za-z0-9!@#$%^&amp;*()-_=+]{12,64}"</code>. BabelKey detects it and switches to 40-char Quantum ASCII.</p>
+          <label class="field-label">
+            <span>Account ID</span>
+            <input type="text" value="ACCT-88412" autocomplete="username">
+          </label>
+          <label class="field-label">
+            <span>New Password (ASCII only)</span>
+            <input type="password" name="new-password" autocomplete="new-password" minlength="12" maxlength="64" pattern="[A-Za-z0-9!@#$%^&*()\-\_=+\[\]{}|;:,.<>?/~]{12,64}" placeholder="Rejects non-ASCII automatically">
+          </label>
+          <label class="field-label">
+            <span>Confirm Password</span>
+            <input type="password" name="confirm-password" autocomplete="new-password" minlength="12" maxlength="64" placeholder="Auto-synced on fill">
+          </label>
+          <div class="lab-actions">
+            <button type="button" class="btn btn-primary lab-fill-btn">Adaptive Fill</button>
+            <button type="button" class="btn btn-ghost lab-peek-btn">Peek</button>
+          </div>
+          <div class="lab-feedback" data-feedback></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Cryptographic Reality Section -->
+    <section id="science" class="card science-grid">
+      <div class="science-item">
+        <h3>1. Grover's Algorithm Reality</h3>
+        <p>Quantum computers don't break password hashes instantly — Grover's algorithm gives a <strong>quadratic speedup</strong>, cutting 2<sup>N</sup> guesses down to 2<sup>N/2</sup>. That means <strong>256 classical bits = 128-bit post-quantum security</strong>.</p>
+      </div>
+      <div class="science-item">
+        <h3>2. Why Multi-Script Wins on Short Caps</h3>
+        <p>Standard 94-char ASCII yields <strong>6.55 bits/char</strong> (needing 40 chars for 256 bits). Combining 17 global scripts (~32,700 chars) yields <strong>~15.0 bits/char</strong> — hitting 256 bits in just <strong>18 characters</strong>.</p>
+      </div>
+      <div class="science-item">
+        <h3>3. Why We Flag <code>bcrypt</code> &amp; NFC</h3>
+        <p>Multi-byte UTF-8 glyphs take 2–3 bytes each, so they can silently cross <code>bcrypt</code>'s 72-byte ceiling faster than ASCII. BabelKey also strips all combining marks &amp; non-NFC codepoints so logins never break across devices.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span>BabelKey — Open Source (MIT) • 100% Local Web Crypto • Zero Telemetry</span>
+    <span>Load <code>extension/</code> unpacked in Chrome, Edge, or Brave for live autofill on any website.</span>
+  </footer>
+
+  <script src="lib/engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
