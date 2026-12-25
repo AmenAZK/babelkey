@@ -27,8 +27,8 @@ Standard passwords use ~94 ASCII characters (`6.55 bits/char`). On sites with sh
 - **Grover's Algorithm:** Quantum computers halve effective password entropy ($2^N \rightarrow 2^{N/2}$), so BabelKey targets **256 classical bits (128-bit quantum)**.
 - **`bcrypt` 72-Byte Trap:** Multi-byte UTF-8 characters take 2–3 bytes each, and `bcrypt` silently drops bytes past 72. BabelKey tracks exact UTF-8 bytes and lets you cap at 72B.
 - **No Login Lockouts:** Every character is pre-filtered to single-codepoint, **NFC-normalized BMP** glyphs (zero combining marks, zero invisible BiDi overrides).
-- **Adaptive Autofill:** Detects password fields via an isolated Shadow DOM popover, reads `maxlength` / `pattern`, fills **Password + Confirm Password** together, and falls back to 40-char ASCII if a site rejects Unicode.
-- **100% Private & Stateless:** Zero network requests, zero tracking, zero passwords stored. See [PRIVACY.md](PRIVACY.md).
+- **Auto-Max Adaptive Autofill:** Reads each field's `maxlength` & `pattern` and automatically picks the highest-entropy compatible password (e.g., maxing a strict 64-char ASCII bank to ~208 quantum bits, maxing a 20-char Unicode cap to ~150 quantum bits, or optimizing inside 72B `bcrypt`). Fills **Password + Confirm Password** together.
+- **100% Private & Stateless:** Zero network requests, zero tracking, zero passwords stored — lets your hardware-backed password manager (Apple Passwords, 1Password, Bitwarden, Chrome) store them safely. See [PRIVACY.md](PRIVACY.md).
 
 ---
 
@@ -46,16 +46,24 @@ npm run preview
 ```
 Open `http://127.0.0.1:4173` to explore the 17-script generator, byte visualizer, and built-in **Live Signup Lab**.
 
+### Mobile (iOS & Android), Firefox & Safari
+- **Phone (Offline PWA):** Open the web studio (`web/`) on iPhone or Android and tap **Add to Home Screen** — works 100% offline.
+- **Firefox (Desktop & Android):** Run `npm run zip` and load `dist/babelkey-firefox-v1.1.0.zip` via `about:debugging` or Mozilla Add-ons.
+- **Safari (macOS & iOS):** Run Apple's converter on `extension/`:
+  ```bash
+  xcrun safari-web-extension-converter extension/
+  ```
+
 ---
 
-## Development & Chrome Web Store Packaging
+## Development & Store Packaging
 
 Zero dependencies — only Node.js 20+ needed for scripts & tests.
 
 ```bash
-npm test       # Run cryptographic, NFC, bcrypt & manifest tests
+npm test       # Run cryptographic, NFC, Auto-Max, bcrypt & manifest tests
 npm run sync   # Sync core/engine.js -> extension/lib & web/lib
-npm run zip    # Build dist/babelkey-extension-v1.0.0.zip for Chrome Web Store
+npm run zip    # Build Chrome Web Store & Firefox MV3 zip packages in dist/
 ```
 
 ## License

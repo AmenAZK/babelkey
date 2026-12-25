@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BabelKey — Polyglot Quantum-Safe Password Autofill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Generate and autofill cryptographically secure passwords across 17 world alphabets with Grover post-quantum & bcrypt 72-byte analysis. 100% local & stateless.",
   "icons": {
     "16": "icons/icon-16.png",

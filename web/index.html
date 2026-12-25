@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#060a14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BabelKey">
   <title>BabelKey — Polyglot Post-Quantum Password Studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,7 +22,7 @@
         <img src="assets/logo.svg" alt="BabelKey logo" class="logo">
         <div>
           <span class="brand-name">BabelKey</span>
-          <span class="brand-version">v1.0 • MIT Open Source</span>
+          <span class="brand-version">v1.1 • MIT Open Source</span>
         </div>
       </div>
       <nav class="nav-links">
@@ -24,6 +30,7 @@
         <a href="#atlas">17 World Scripts</a>
         <a href="#signup-lab">Live Signup Lab</a>
         <a href="#science">The Math &amp; Traps</a>
+        <button type="button" class="btn-install" id="installPwaBtn" title="Install offline on phone or desktop">Install App</button>
       </nav>
     </div>
   </header>
@@ -246,9 +253,9 @@
 
         <!-- Form 3: Strict ASCII Bank -->
         <form class="lab-form" data-lab="ascii-bank" novalidate>
-          <div class="lab-badge strict">Strict Bank • ASCII pattern</div>
+          <div class="lab-badge strict">Strict Bank • ASCII pattern (max 64)</div>
           <h3>ASCII-Only Regex Validator</h3>
-          <p class="lab-desc">Enforces <code>pattern="[A-Za-z0-9!@#$%^&amp;*()-_=+]{12,64}"</code>. BabelKey detects it and switches to 40-char Quantum ASCII.</p>
+          <p class="lab-desc">Enforces <code>pattern="[A-Za-z0-9!@#$%^&amp;*()-_=+]{12,64}"</code>. Auto-Max detects it and fills all <strong>64 ASCII chars</strong> (~208b quantum).</p>
           <label class="field-label">
             <span>Account ID</span>
             <input type="text" value="ACCT-88412" autocomplete="username">

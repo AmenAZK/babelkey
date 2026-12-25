@@ -1,6 +1,6 @@
 {
   "name": "babelkey",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Polyglot cryptographic password generator & adaptive Manifest V3 autofill extension across 16+ world writing systems with Grover post-quantum & bcrypt 72-byte analysis.",
   "type": "module",
   "scripts": {

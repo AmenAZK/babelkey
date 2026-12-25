@@ -85,18 +85,52 @@ test('onlyEvenDigits option restricts ASCII digits script to even numbers', () =
   assert.match(res.password, /^[02468]+$/);
 });
 
-test('generateAdaptive respects maxlength, minlength, and ASCII-only pattern attributes', () => {
-  const shortUnicode = BabelKey.generateAdaptive({ maxLength: 16, minLength: 8 }, { profile: 'polyglot_max' });
+test('generateAdaptive maximizes entropy for maxlength, ASCII patterns, alphanumeric subsets, and bcrypt 72B', () => {
+  // Short Unicode field: maxes to 16 Polyglot chars (>115 quantum bits)
+  const shortUnicode = BabelKey.generateAdaptive({ maxLength: 16, minLength: 8 }, { profile: 'polyglot_max', maximize: true });
   assert.equal(shortUnicode.password.length, 16);
+  assert.equal(shortUnicode.optimizerChoice, 'max_polyglot');
   assert.ok(shortUnicode.analysis.quantumGroverBits >= 115);
 
+  // Strict ASCII bank with maxlength 64: maxes all 64 chars (>200 quantum bits)
   const strictBank = BabelKey.generateAdaptive(
     { maxLength: 64, minLength: 12, pattern: '[A-Za-z0-9!@#$%^&*]{12,64}' },
-    { profile: 'polyglot_max' }
+    { profile: 'polyglot_max', maximize: true }
   );
   assert.equal(strictBank.profileId, 'quantum_ascii');
-  assert.match(strictBank.password, /^[\x21-\x7E]+$/);
-  assert.ok(strictBank.adaptationNotes.some((n) => n.includes('ASCII-only')));
+  assert.equal(strictBank.password.length, 64);
+  assert.match(strictBank.password, /^[A-Za-z0-9!@#$%^&*]{64}$/);
+  assert.ok(strictBank.analysis.quantumGroverBits >= 190);
+
+  // Alphanumeric-only site: drops symbols and maxes to 32 chars
+  const alnumOnly = BabelKey.generateAdaptive(
+    { maxLength: 32, minLength: 12, pattern: '[A-Za-z0-9]{12,32}' },
+    { maximize: true }
+  );
+  assert.equal(alnumOnly.password.length, 32);
+  assert.match(alnumOnly.password, /^[A-Za-z0-9]{32}$/);
+
+  // Unrestricted bcrypt 72B site: 72 ASCII chars beats 3-byte Unicode inside 72 bytes
+  const bcryptMax = BabelKey.generateAdaptive(
+    {},
+    { respectBcryptLimit: true, maximize: true }
+  );
+  assert.equal(bcryptMax.optimizerChoice, 'max_bcrypt_ascii');
+  assert.equal(bcryptMax.password.length, 72);
+  assert.equal(bcryptMax.analysis.utf8Bytes, 72);
+  assert.ok(bcryptMax.analysis.quantumGroverBits >= 230);
+});
+
+test('PWA manifest, service worker, and mobile icons are intact', () => {
+  const pwaManifest = JSON.parse(fs.readFileSync(path.join(root, 'web', 'manifest.webmanifest'), 'utf8'));
+  assert.equal(pwaManifest.display, 'standalone');
+  assert.ok(fs.existsSync(path.join(root, 'web', 'sw.js')));
+  for (const size of [192, 512]) {
+    const iconPath = path.join(root, 'web', 'assets', `icon-${size}.png`);
+    assert.ok(fs.existsSync(iconPath), `Missing PWA icon ${iconPath}`);
+    const header = fs.readFileSync(iconPath).subarray(0, 8);
+    assert.deepEqual([...header], [137, 80, 78, 71, 13, 10, 26, 10]);
+  }
 });
 
 test('randomInt produces unbiased samples within [0, max)', () => {

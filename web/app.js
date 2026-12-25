@@ -355,11 +355,16 @@
       const res = Engine.generateAdaptive(constraints, {
         profile: labType === 'bcrypt-site' ? 'bcrypt_safe_polyglot' : state.profile === 'custom' ? 'polyglot_max' : state.profile,
         respectBcryptLimit: labType === 'bcrypt-site',
+        maximize: true,
       });
       pwInputs.forEach((inp) => {
         inp.value = res.password;
       });
       evaluateLabForm(form);
+      if (res.adaptationNotes && res.adaptationNotes.length) {
+        const fb = form.querySelector('[data-feedback]');
+        fb.textContent += ' — ' + res.adaptationNotes.join(' ');
+      }
     });
 
     peekBtn.addEventListener('click', () => {
@@ -372,6 +377,37 @@
 
     evaluateLabForm(form);
   });
+
+  // Offline PWA registration & mobile install helper
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById('installPwaBtn');
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.textContent = 'Install App';
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        return;
+      }
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      alert(
+        isIOS
+          ? 'To install BabelKey on iPhone/iPad: tap the Share button in Safari, then tap "Add to Home Screen". Works 100% offline!'
+          : 'To install BabelKey as an offline app: use your browser menu → "Install BabelKey" or "Add to Home Screen".'
+      );
+    });
+  }
 
   // Boot
   syncUI();

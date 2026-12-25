@@ -1,5 +1,5 @@
 /**
- * BabelKey Core Engine (v1.0.0)
+ * BabelKey Core Engine (v1.1.0)
  * Zero-dependency cryptographic polyglot password generator & entropy analyzer.
  *
  * Security invariants:
@@ -660,37 +660,217 @@
   }
 
   /**
+   * Test whether a compiled RegExp accepts a candidate string.
+   */
+  function matchesPattern(re, candidate) {
+    try {
+      return re.test(candidate);
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  /**
+   * Probe an HTML input `pattern` regex to determine which scripts and symbols it accepts.
+   */
+  function inspectPatternAllowance(patternStr, probeLength) {
+    let re = null;
+    try {
+      re = new RegExp('^(?:' + patternStr + ')$');
+    } catch (_err) {
+      return { valid: false, allowsUnicode: true, allowsSymbols: true, allowedSymbols: null, re: null };
+    }
+
+    const len = Math.max(8, Math.min(64, probeLength || 16));
+    const padAscii = (prefix) => {
+      const base = 'Aa1Bb2Cc3Dd4Ee5Ff6Gg7Hh8Ii9Jj0KkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz0123456789';
+      return (prefix + base).slice(0, len);
+    };
+
+    const unicodeProbe = (prefix) => {
+      const sample = prefix + 'ЖΩع漢한あअกAa1234567890BbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz';
+      return sample.slice(0, len);
+    };
+
+    const allowsUnicode = matchesPattern(re, unicodeProbe('Aa1'));
+    const allowsAlnum = matchesPattern(re, padAscii('Aa1'));
+
+    // Probe individual ASCII symbols so restrictive symbol subsets (e.g. [!@#$%]) still work
+    const allSymbols = SCRIPTS_BY_ID.symbols.chars;
+    const allowedSymbols = [];
+    if (allowsAlnum) {
+      for (const sym of allSymbols) {
+        if (matchesPattern(re, padAscii('Aa1' + sym))) {
+          allowedSymbols.push(sym);
+        }
+      }
+    }
+
+    return {
+      valid: true,
+      allowsUnicode,
+      allowsAlnum,
+      allowsSymbols: allowedSymbols.length > 0,
+      allowedSymbols,
+      re,
+    };
+  }
+
+  /**
    * Inspect DOM-like input constraints (maxLength, minLength, pattern) and choose
    * the highest-entropy compatible password automatically.
+   *
+   * When `maximize` is true (default), BabelKey evaluates valid candidate strategies
+   * within the site's exact length, pattern, and optional bcrypt 72-byte budget,
+   * and picks whichever yields the maximum effective hashed entropy.
    */
   function generateAdaptive(constraints, preferredOptions) {
     const c = constraints || {};
     const prefs = preferredOptions || {};
-    const maxLength = Number.isFinite(c.maxLength) && c.maxLength > 0 && c.maxLength < 512 ? c.maxLength : null;
-    const minLength = Number.isFinite(c.minLength) && c.minLength > 0 ? c.minLength : 0;
+    const maxLength = Number.isFinite(c.maxLength) && c.maxLength > 0 && c.maxLength < 512 ? Math.floor(c.maxLength) : null;
+    const minLength = Number.isFinite(c.minLength) && c.minLength > 0 ? Math.floor(c.minLength) : 0;
     const patternStr = typeof c.pattern === 'string' && c.pattern.trim() ? c.pattern.trim() : null;
+    const maximize = prefs.maximize !== undefined ? Boolean(prefs.maximize) : true;
+    const respectBcryptLimit = Boolean(prefs.respectBcryptLimit);
 
-    let selectedProfile = prefs.profile || 'polyglot_max';
-    let adaptationNotes = [];
+    const adaptationNotes = [];
+    const probeLen = Math.max(minLength || 12, maxLength ? Math.min(maxLength, 20) : 16);
+    const patternInfo = patternStr ? inspectPatternAllowance(patternStr, probeLen) : null;
+    const unicodeAllowed = !patternInfo || !patternInfo.valid || patternInfo.allowsUnicode;
 
-    // Test if a pattern attribute rejects non-ASCII characters
-    if (patternStr) {
-      try {
-        const re = new RegExp('^(?:' + patternStr + ')$');
-        const unicodeProbe = 'Aa1!Жع漢';
-        if (!re.test(unicodeProbe)) {
-          // Check if pure ASCII probe passes or if pattern looks ASCII-only
-          const looksAsciiOnly = /\[A-Za-z0-9|\[a-zA-Z0-9|\\w/.test(patternStr) && !/\\p\{/.test(patternStr);
-          if (looksAsciiOnly) {
-            selectedProfile = 'quantum_ascii';
-            adaptationNotes.push('Detected ASCII-only pattern attribute — switched to Quantum ASCII mode.');
-          }
-        }
-      } catch (_err) {
-        // Ignore invalid site regexes
+    // Helper: pick an ASCII length that maximizes entropy safely within constraints
+    const computeOptimalAsciiLength = () => {
+      const cap = respectBcryptLimit ? BCRYPT_BYTE_LIMIT : 64;
+      if (maxLength !== null) {
+        return Math.max(4, Math.min(maxLength, respectBcryptLimit ? BCRYPT_BYTE_LIMIT : maxLength));
       }
+      if (maximize) {
+        return Math.max(minLength, cap);
+      }
+      return Math.max(minLength, PROFILES.quantum_ascii.defaultLength);
+    };
+
+    // Case 1: Strict ASCII-only / restricted pattern detected
+    if (!unicodeAllowed) {
+      const targetLength = computeOptimalAsciiLength();
+      const useSymbols = patternInfo.allowsSymbols && patternInfo.allowedSymbols.length > 0;
+      const scriptIds = useSymbols ? ['latin', 'digits', 'symbols'] : ['latin', 'digits'];
+
+      // Generate respecting any restricted symbol subset if pattern only allows specific symbols
+      let result;
+      if (useSymbols && patternInfo.allowedSymbols.length < SCRIPTS_BY_ID.symbols.chars.length) {
+        // Build custom filtered pool matching the exact allowed symbols
+        const baseChars = [...SCRIPTS_BY_ID.latin.chars, ...SCRIPTS_BY_ID.digits.chars, ...patternInfo.allowedSymbols];
+        const picked = [
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[randomInt(26)],
+          'abcdefghijklmnopqrstuvwxyz'[randomInt(26)],
+          '0123456789'[randomInt(10)],
+          patternInfo.allowedSymbols[randomInt(patternInfo.allowedSymbols.length)],
+        ];
+        while (picked.length < targetLength) {
+          picked.push(baseChars[randomInt(baseChars.length)]);
+        }
+        secureShuffle(picked);
+        const password = picked.slice(0, targetLength).join('');
+        result = {
+          password,
+          profileId: 'quantum_ascii',
+          samplingMode: 'balanced_polyglot',
+          activeScriptIds: scriptIds,
+          analysis: analyzePassword(password, baseChars.length),
+        };
+      } else {
+        result = generatePassword({
+          ...prefs,
+          profile: 'quantum_ascii',
+          scripts: scriptIds,
+          length: targetLength,
+          maxBytes: respectBcryptLimit ? BCRYPT_BYTE_LIMIT : null,
+        });
+      }
+
+      adaptationNotes.push(
+        `Detected ASCII-only pattern${useSymbols ? '' : ' (alphanumeric)'} — maxed to ${result.analysis.length} chars (${result.analysis.quantumGroverBits}b Grover quantum).`
+      );
+
+      return {
+        ...result,
+        optimizerChoice: 'max_ascii_pattern',
+        adaptedFromConstraints: {
+          maxLength,
+          minLength: minLength || null,
+          pattern: patternStr,
+        },
+        adaptationNotes,
+      };
     }
 
+    // Case 2: Unicode is allowed — compare strategies if `maximize` is enabled!
+    if (maximize) {
+      // Candidate A: Polyglot Max pushed up to maxLength (or 24 chars when uncapped, capped at 72B if bcrypt-aware)
+      const polyLength = maxLength !== null
+        ? Math.max(4, maxLength)
+        : Math.max(minLength, respectBcryptLimit ? 28 : 24);
+      const polyCandidate = generatePassword({
+        ...prefs,
+        profile: 'polyglot_max',
+        scripts: undefined,
+        length: polyLength,
+        maxBytes: respectBcryptLimit ? BCRYPT_BYTE_LIMIT : null,
+      });
+
+      // Candidate B: Full ASCII pushed up to maxLength (or 72B / 64 chars)
+      const asciiLength = computeOptimalAsciiLength();
+      const asciiCandidate = generatePassword({
+        ...prefs,
+        profile: 'quantum_ascii',
+        scripts: PROFILES.quantum_ascii.scripts,
+        length: asciiLength,
+        maxBytes: respectBcryptLimit ? BCRYPT_BYTE_LIMIT : null,
+      });
+
+      const polyScore = respectBcryptLimit
+        ? polyCandidate.analysis.effectiveBcryptClassicalBits
+        : polyCandidate.analysis.classicalBits;
+      const asciiScore = respectBcryptLimit
+        ? asciiCandidate.analysis.effectiveBcryptClassicalBits
+        : asciiCandidate.analysis.classicalBits;
+
+      // On bcrypt-capped unrestricted fields, 72 ASCII chars (467b) beats ~24 3-byte Unicode chars (~360b)!
+      // On short maxlength fields (<= 36 chars), Polyglot Max crushes ASCII!
+      let winner = polyCandidate;
+      let choice = 'max_polyglot';
+
+      if (respectBcryptLimit && asciiScore > polyScore) {
+        winner = asciiCandidate;
+        choice = 'max_bcrypt_ascii';
+        adaptationNotes.push(
+          `Bcrypt 72B optimizer: ${asciiCandidate.analysis.length} ASCII chars (${asciiCandidate.analysis.quantumGroverBits}b quantum) beats 3-byte Unicode inside 72 bytes (${polyCandidate.analysis.effectiveBcryptQuantumBits}b).`
+        );
+      } else if (maxLength !== null) {
+        adaptationNotes.push(
+          `Maxed ${maxLength}-char field with World Max: ${polyCandidate.analysis.quantumGroverBits}b quantum vs ${asciiCandidate.analysis.quantumGroverBits}b in ASCII (${polyCandidate.analysis.entropyMultiplierVsAscii}× denser).`
+        );
+      } else {
+        adaptationNotes.push(
+          `Optimized with World Max (${polyCandidate.analysis.length} chars, ${polyCandidate.analysis.utf8Bytes}B UTF-8 → ${polyCandidate.analysis.quantumGroverBits}b quantum).`
+        );
+      }
+
+      return {
+        ...winner,
+        optimizerChoice: choice,
+        adaptedFromConstraints: {
+          maxLength,
+          minLength: minLength || null,
+          pattern: patternStr,
+        },
+        adaptationNotes,
+      };
+    }
+
+    // Non-maximize mode: honor preferred profile while respecting min/max length
+    const selectedProfile = prefs.profile || 'polyglot_max';
     const baseProfile = PROFILES[selectedProfile] || PROFILES.polyglot_max;
     let targetLength = Number.isFinite(prefs.length) ? prefs.length : baseProfile.defaultLength;
 
@@ -701,10 +881,6 @@
     if (maxLength !== null && targetLength > maxLength) {
       targetLength = Math.max(4, maxLength);
       adaptationNotes.push(`Adapted length to field maxlength (${maxLength}).`);
-      // If field is short (<= 24 chars) and allows Unicode, Polyglot Max packs maximum entropy!
-      if (maxLength <= 24 && selectedProfile === 'quantum_ascii' && !patternStr) {
-        selectedProfile = 'polyglot_max';
-      }
     }
 
     const result = generatePassword({
@@ -712,11 +888,12 @@
       profile: selectedProfile,
       scripts: prefs.scripts && selectedProfile === (prefs.profile || 'polyglot_max') ? prefs.scripts : undefined,
       length: targetLength,
-      maxBytes: prefs.respectBcryptLimit ? BCRYPT_BYTE_LIMIT : null,
+      maxBytes: respectBcryptLimit ? BCRYPT_BYTE_LIMIT : null,
     });
 
     return {
       ...result,
+      optimizerChoice: 'preferred_profile',
       adaptedFromConstraints: {
         maxLength,
         minLength: minLength || null,
@@ -737,7 +914,7 @@
   }
 
   return {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     BCRYPT_BYTE_LIMIT,
     ASCII_PRINTABLE_SIZE,
     POST_QUANTUM_TARGET_CLASSICAL_BITS,

@@ -200,3 +200,10 @@ const webAssetDir = path.join(root, 'web', 'assets');
 fs.mkdirSync(webAssetDir, { recursive: true });
 fs.writeFileSync(path.join(webAssetDir, 'logo.svg'), svg, 'utf8');
 console.log('Generated web/assets/logo.svg');
+
+for (const size of [192, 512]) {
+  const png = renderIcon(size);
+  const outPath = path.join(webAssetDir, `icon-${size}.png`);
+  fs.writeFileSync(outPath, png);
+  console.log(`Generated ${path.relative(root, outPath)} (${png.length} bytes)`);
+}

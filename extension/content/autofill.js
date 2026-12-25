@@ -252,17 +252,17 @@
       .bk-close:hover { background: rgba(148, 163, 184, 0.15); color: #f8fafc; }
       .bk-profiles {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 5px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
         margin-bottom: 8px;
       }
       .bk-profile-btn {
         border: 1px solid rgba(148, 163, 184, 0.22);
         background: rgba(30, 41, 59, 0.65);
         color: #cbd5e1;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 600;
-        padding: 5px 6px;
+        padding: 5px 4px;
         border-radius: 8px;
         cursor: pointer;
         transition: all 0.12s ease;
@@ -382,9 +382,10 @@
         <button type="button" class="bk-close" data-action="close" aria-label="Close">×</button>
       </div>
       <div class="bk-profiles">
+        <button type="button" class="bk-profile-btn" data-profile="auto_max" title="Auto-maximize entropy for this exact field">Auto Max</button>
         <button type="button" class="bk-profile-btn" data-profile="polyglot_max">World Max</button>
-        <button type="button" class="bk-profile-btn" data-profile="bcrypt_safe_polyglot">2-Byte Safe</button>
-        <button type="button" class="bk-profile-btn" data-profile="quantum_ascii">ASCII 256b</button>
+        <button type="button" class="bk-profile-btn" data-profile="bcrypt_safe_polyglot">2-Byte</button>
+        <button type="button" class="bk-profile-btn" data-profile="quantum_ascii">ASCII</button>
       </div>
       <div class="bk-note" data-role="note"></div>
       <div class="bk-preview" data-role="preview"></div>
@@ -444,12 +445,16 @@
       const profileBtn = e.target.closest('[data-profile]');
       if (profileBtn) {
         const chosen = profileBtn.getAttribute('data-profile');
+        if (chosen === 'auto_max') {
+          regenerateInPopover(true);
+          return;
+        }
         const profileObj = Engine.PROFILES[chosen];
         if (profileObj) {
           prefs.profile = chosen;
           prefs.length = profileObj.defaultLength;
           prefs.scripts = profileObj.scripts.slice();
-          regenerateInPopover(true);
+          regenerateInPopover(false);
         }
         return;
       }
@@ -553,7 +558,8 @@
 
     popoverEl.querySelectorAll('[data-profile]').forEach((btn) => {
       const id = btn.getAttribute('data-profile');
-      btn.classList.toggle('active', id === currentResult.profileId);
+      const isAuto = Boolean(currentResult.optimizerChoice && currentResult.optimizerChoice !== 'preferred_profile');
+      btn.classList.toggle('active', id === 'auto_max' ? isAuto : !isAuto && id === currentResult.profileId);
     });
 
     const preview = popoverEl.querySelector('[data-role="preview"]');
@@ -615,6 +621,7 @@
         respectBcryptLimit: prefs.respectBcryptLimit,
         uniformOnly: prefs.uniformOnly,
         onlyEvenDigits: prefs.onlyEvenDigits,
+        maximize: true,
       });
     } else {
       const effectiveLength =
@@ -629,6 +636,7 @@
         uniformOnly: prefs.uniformOnly,
         onlyEvenDigits: prefs.onlyEvenDigits,
       });
+      currentResult.optimizerChoice = 'preferred_profile';
       currentResult.adaptationNotes = [];
     }
     renderPopover();
